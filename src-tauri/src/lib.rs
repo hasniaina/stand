@@ -1,0 +1,25 @@
+mod commands;
+mod db;
+
+use commands::health::ping_db;
+use commands::inventory::{add_inventory_item, get_categories, get_inventory_items};
+use db::init_db;
+use tauri::Manager;
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .setup(|app| {
+            let db_state = init_db(app.handle()).map_err(|e| std::io::Error::other(e))?;
+            app.manage(db_state);
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            ping_db,
+            add_inventory_item,
+            get_categories,
+            get_inventory_items
+        ])
+        .run(tauri::generate_context!())
+        .expect("Erreur au démarrage de l'application Tauri");
+}

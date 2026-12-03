@@ -1,0 +1,10 @@
+src-tauri/src/
+├── lib.rs
+├── db/
+│   ├── mod.rs          # DbState, init_db, check_connection
+│   ├── schema.sql
+│   └── inventory.rs    # Requêtes INSERT et SELECT sur categories & inventory_items
+└── commands/
+    ├── mod.rs
+    ├── health.rs
+    └── inventory.rs    # Commandes #[tauri::command] appelées par React
