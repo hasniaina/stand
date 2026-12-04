@@ -1,3 +1,4 @@
+pub mod achats;
 pub mod inventory;
 
 use rusqlite::Connection;

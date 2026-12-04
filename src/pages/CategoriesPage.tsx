@@ -17,7 +17,6 @@ export function CategoriesPage({ categories }: CategoriesPageProps) {
       <div className="page-heading">
         <p className="eyebrow">Organisation</p>
         <h1 id="categories-title">Catégories</h1>
-        <p>Les catégories utilisées pour classer les articles de votre stock.</p>
       </div>
       <section className="panel">
         <div className="panel-heading">

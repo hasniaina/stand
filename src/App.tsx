@@ -4,13 +4,14 @@ import { Navbar } from "./components/Navbar";
 import { CategoriesPage } from "./pages/CategoriesPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { InventoryPage } from "./pages/InventoryPage";
-import type { Category, InventoryItem, ListResponse, PageId, StockHistoryEntry } from "./types";
+import { PurchasePage } from "./pages/PurchasePage";
+import type { Category, InventoryItem, ListResponse, PageId, PurchaseLine, StockHistoryEntry } from "./types";
 
 const PAGE_SIZE = 50;
 
 function getPageFromHash(): PageId {
   const page = window.location.hash.slice(1);
-  return page === "categories" || page === "history" ? page : "stock";
+  return page === "categories" || page === "history" || page === "achats" ? page : "stock";
 }
 
 export default function App() {
@@ -82,6 +83,13 @@ export default function App() {
     setRefreshKey((key) => key + 1);
   }
 
+  async function createPurchase(lines: PurchaseLine[]) {
+    setError(null);
+    const purchaseId = await invoke<number>("create_purchase", { lines });
+    setRefreshKey((key) => key + 1);
+    return purchaseId;
+  }
+
   const updateItemSearch = useCallback((search: string) => {
     setItemSearch(search);
     setItemOffset(0);
@@ -117,6 +125,9 @@ export default function App() {
           />
         )}
         {page === "categories" && <CategoriesPage categories={categories} />}
+        {page === "achats" && (
+          <PurchasePage onCreatePurchase={createPurchase} onError={setError} />
+        )}
         {page === "history" && (
           <HistoryPage
             history={history}

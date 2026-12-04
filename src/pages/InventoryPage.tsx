@@ -50,7 +50,6 @@ export function InventoryPage({
       <div className="page-heading">
         <p className="eyebrow">Gestion des articles</p>
         <h1 id="stock-title">Stock</h1>
-        <p>Consultez les quantités disponibles et ajoutez des articles à votre inventaire.</p>
       </div>
 
       <section className="panel" aria-labelledby="add-item-title">

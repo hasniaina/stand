@@ -24,7 +24,6 @@ export function HistoryPage({ history, search, offset, limit, onSearch, onPageCh
       <div className="page-heading">
         <p className="eyebrow">Suivi des mouvements</p>
         <h1 id="history-title">Historique du stock</h1>
-        <p>Retrouvez les quantités enregistrées pour chaque article.</p>
       </div>
       <section className="panel">
         <div className="panel-heading">

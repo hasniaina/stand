@@ -83,7 +83,7 @@ export function InventoryForm({ categories, onSubmit, onError }: InventoryFormPr
       </FormField>
 
       <button className="button-primary" type="submit" disabled={isSubmitting || !categories.length}>
-        <img className="button-icon" src={addIcon} alt="" aria-hidden="true" />
+        {/* <img className="button-icon" src={addIcon} alt="" aria-hidden="true" /> */}
         {isSubmitting ? "Ajout en cours…" : "Ajouter l’article"}
       </button>
     </form>

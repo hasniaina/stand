@@ -35,4 +35,10 @@ export type ListResponse<T> = {
   total: number;
 };
 
-export type PageId = "stock" | "categories" | "history";
+export type PurchaseLine = {
+  inventory_item_id: number;
+  quantite: number;
+  prix_ligne: number;
+};
+
+export type PageId = "stock" | "categories" | "history" | "achats";

@@ -2,6 +2,7 @@ import type { PageId } from "../types";
 
 const links: { id: PageId; label: string }[] = [
   { id: "stock", label: "Stock" },
+  { id: "achats", label: "Achats" },
   { id: "categories", label: "Catégories" },
   { id: "history", label: "Historique" },
 ];
@@ -15,7 +16,7 @@ export function Navbar({ currentPage }: NavbarProps) {
     <header className="site-header">
       <a className="brand" href="#stock" aria-label="Stand Compta, accueil">
         <span className="brand-mark" aria-hidden="true">S</span>
-        <span>Stand Compta</span>
+        <span>Stand Stock</span>
       </a>
       <nav className="main-nav" aria-label="Navigation principale">
         {links.map((link) => (
