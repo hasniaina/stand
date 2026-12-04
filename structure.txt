@@ -8,3 +8,12 @@ src-tauri/src/
     ├── mod.rs
     ├── health.rs
     └── inventory.rs    # Commandes #[tauri::command] appelées par React
+
+
+src/
+├── assets/
+│   └── icons/
+│       ├── stock.svg
+│       ├── trash.svg
+│       └── check.png
+└── App.tsx

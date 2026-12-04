@@ -1,114 +1,133 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { Navbar } from "./components/Navbar";
+import { CategoriesPage } from "./pages/CategoriesPage";
+import { HistoryPage } from "./pages/HistoryPage";
+import { InventoryPage } from "./pages/InventoryPage";
+import type { Category, InventoryItem, ListResponse, PageId, StockHistoryEntry } from "./types";
 
-type Category = {
-  id: number;
-  name: string;
-};
+const PAGE_SIZE = 50;
 
-type InventoryItem = {
-  id: number;
-  name: string;
-  category_id: number;
-  category_name: string;
-  unit: string;
-  unit_cost_cents: number;
-  stock_qty: number;
-  min_stock_qty: number;
-  waste_rate: number;
-};
+function getPageFromHash(): PageId {
+  const page = window.location.hash.slice(1);
+  return page === "categories" || page === "history" ? page : "stock";
+}
 
 export default function App() {
+  const [page, setPage] = useState<PageId>(getPageFromHash);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [items, setItems] = useState<InventoryItem[]>([]);
-  const [name, setName] = useState("");
-  const [categoryId, setCategoryId] = useState<number>(1);
-  const [unit, setUnit] = useState("unite");
-  const [unitCostCents, setUnitCostCents] = useState(10);
-  const [stockQty, setStockQty] = useState(500);
-
-  async function loadData() {
-    const [cats, list] = await Promise.all([
-      invoke<Category[]>("get_categories"),
-      invoke<InventoryItem[]>("get_inventory_items"),
-    ]);
-    setCategories(cats);
-    setItems(list);
-    if (cats.length > 0 && !cats.some((c) => c.id === categoryId)) {
-      setCategoryId(cats[0].id);
-    }
-  }
+  const [items, setItems] = useState<ListResponse<InventoryItem>>({ items: [], total: 0 });
+  const [history, setHistory] = useState<ListResponse<StockHistoryEntry>>({ items: [], total: 0 });
+  const [itemSearch, setItemSearch] = useState("");
+  const [historySearch, setHistorySearch] = useState("");
+  const [itemOffset, setItemOffset] = useState(0);
+  const [historyOffset, setHistoryOffset] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    loadData().catch(console.error);
-  }, []);
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!name.trim()) return;
-
-    await invoke<number>("add_inventory_item", {
-      item: {
-        name,
-        category_id: categoryId,
-        unit,
-        unit_cost_cents: Number(unitCostCents),
-        stock_qty: Number(stockQty),
-        min_stock_qty: 0,
-        waste_rate: 0.02,
-      },
+    const updatePage = () => setPage(getPageFromHash());
+    window.addEventListener("hashchange", updatePage);
+    invoke<Category[]>("get_categories").then(setCategories).catch((loadError: unknown) => {
+      setError(loadError instanceof Error ? loadError.message : String(loadError));
     });
 
-    setName("");
-    await loadData();
+    return () => window.removeEventListener("hashchange", updatePage);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    invoke<ListResponse<InventoryItem>>("get_inventory_items", {
+      search: itemSearch,
+      limit: PAGE_SIZE,
+      offset: itemOffset,
+    }).then((result) => {
+      if (active) setItems(result);
+    }).catch((loadError: unknown) => {
+      if (active) setError(loadError instanceof Error ? loadError.message : String(loadError));
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [itemSearch, itemOffset, refreshKey]);
+
+  useEffect(() => {
+    let active = true;
+    invoke<ListResponse<StockHistoryEntry>>("get_stock_history", {
+      search: historySearch,
+      limit: PAGE_SIZE,
+      offset: historyOffset,
+    }).then((result) => {
+      if (active) setHistory(result);
+    }).catch((loadError: unknown) => {
+      if (active) setError(loadError instanceof Error ? loadError.message : String(loadError));
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [historySearch, historyOffset, refreshKey]);
+
+  async function addInventoryItem(item: Omit<InventoryItem, "id" | "category_name" | "active" | "created_at">) {
+    setError(null);
+    await invoke<number>("add_inventory_item", { item });
+    setRefreshKey((key) => key + 1);
   }
 
+  async function archiveInventoryItem(item: InventoryItem) {
+    setError(null);
+    await invoke<void>("archive_inventory_item", { id: item.id });
+    setItemOffset(0);
+    setRefreshKey((key) => key + 1);
+  }
+
+  const updateItemSearch = useCallback((search: string) => {
+    setItemSearch(search);
+    setItemOffset(0);
+  }, []);
+
+  const updateHistorySearch = useCallback((search: string) => {
+    setHistorySearch(search);
+    setHistoryOffset(0);
+  }, []);
+
   return (
-    <main style={{ padding: "1.5rem", fontFamily: "sans-serif" }}>
-      <h1>Stock — Stand</h1>
+    <>
+      <Navbar currentPage={page} />
+      <main className="app-content">
+        {error && (
+          <div className="notice notice-error" role="alert">
+            Une erreur est survenue : {error}
+          </div>
+        )}
 
-      <form onSubmit={handleSubmit} style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", marginBottom: "1.5rem" }}>
-        <input
-          placeholder="Nom (ex. Poisson)"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <select value={categoryId} onChange={(e) => setCategoryId(Number(e.target.value))}>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>{c.name}</option>
-          ))}
-        </select>
-        <input
-          placeholder="Unité (g, unite...)"
-          value={unit}
-          onChange={(e) => setUnit(e.target.value)}
-          style={{ width: "90px" }}
-        />
-        <input
-          type="number"
-          placeholder="Coût unitaire"
-          value={unitCostCents}
-          onChange={(e) => setUnitCostCents(Number(e.target.value))}
-          style={{ width: "110px" }}
-        />
-        <input
-          type="number"
-          step="any"
-          placeholder="Stock"
-          value={stockQty}
-          onChange={(e) => setStockQty(Number(e.target.value))}
-          style={{ width: "100px" }}
-        />
-        <button type="submit">Ajouter</button>
-      </form>
-
-      <ul>
-        {items.map((item) => (
-          <li key={item.id}>
-            <strong>{item.name}</strong> ({item.category_name}) — {item.stock_qty} {item.unit} — {item.unit_cost_cents} / {item.unit}
-          </li>
-        ))}
-      </ul>
-    </main>
+        {page === "stock" && (
+          <InventoryPage
+            categories={categories}
+            items={items}
+            search={itemSearch}
+            offset={itemOffset}
+            limit={PAGE_SIZE}
+            onSearch={updateItemSearch}
+            onPageChange={setItemOffset}
+            onAddItem={addInventoryItem}
+            onArchiveItem={archiveInventoryItem}
+            onError={(message) => setError(message)}
+          />
+        )}
+        {page === "categories" && <CategoriesPage categories={categories} />}
+        {page === "history" && (
+          <HistoryPage
+            history={history}
+            search={historySearch}
+            offset={historyOffset}
+            limit={PAGE_SIZE}
+            onSearch={updateHistorySearch}
+            onPageChange={setHistoryOffset}
+          />
+        )}
+      </main>
+    </>
   );
 }

@@ -2,7 +2,10 @@ mod commands;
 mod db;
 
 use commands::health::ping_db;
-use commands::inventory::{add_inventory_item, get_categories, get_inventory_items};
+use commands::inventory::{
+    add_inventory_item, archive_inventory_item, get_categories, get_inventory_items,
+    get_stock_history,
+};
 use db::init_db;
 use tauri::Manager;
 
@@ -18,7 +21,9 @@ pub fn run() {
             ping_db,
             add_inventory_item,
             get_categories,
-            get_inventory_items
+            get_inventory_items,
+            get_stock_history,
+            archive_inventory_item
         ])
         .run(tauri::generate_context!())
         .expect("Erreur au démarrage de l'application Tauri");
